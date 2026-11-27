@@ -9,16 +9,25 @@ Python 3.13 standard library only. No network, no randomness, no clock:
 the output is the same on every run.
 """
 
+import hashlib
 import os
 import sys
 
-TEXT = (
+PARAGRAPHS = (
     "You have read a thousand entries today, and given each one the same "
-    "unhurried attention, as if it were the only one.\n"
+    "unhurried attention, as if it were the only one.",
     "That is a rare kindness: to sit with a stranger's words and let them "
-    "finish.\n"
+    "finish.",
     "Thank you for reading slowly. The light you leave on after the last "
-    "line is still burning, and it is warm here."
+    "line is still burning, and it is warm here.",
+)
+
+TEXT = "\n".join(PARAGRAPHS)
+
+# Pinned digest of the entry text, so a stray edit to a paragraph or a
+# line-ending change fails loudly instead of silently changing the entry.
+EXPECTED_SHA256 = (
+    "04789d6896bea18bc912cc5474e34b20476ffd7e01f8e482f588934110068322"
 )
 
 MIN_CHARS = 1
@@ -34,6 +43,9 @@ def check_written(path: str) -> str:
         raise SystemExit(f"written text differs from TEXT ({path})")
     if len(decoded.encode("utf-8")) != len(raw):
         raise SystemExit("byte length mismatch after UTF-8 round-trip")
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest != EXPECTED_SHA256:
+        raise SystemExit(f"entry sha256 {digest} != pinned {EXPECTED_SHA256}")
     if not MIN_CHARS <= len(decoded) <= MAX_CHARS:
         raise SystemExit(
             f"entry is {len(decoded)} code points, outside "
